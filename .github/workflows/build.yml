@@ -25,6 +25,23 @@ jobs:
         shell: bash
         working-directory: classicpipes-main
         run: java -cp gradle/wrapper/gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain :fabric:build --no-daemon 2>&1 | tee build.log
+      - name: API dump
+        if: always()
+        shell: bash
+        run: |
+          J=""
+          for f in $(find "$HOME/.gradle" "$GITHUB_WORKSPACE" -name '*.jar' -size +5M 2>/dev/null); do
+            if unzip -l "$f" 2>/dev/null | grep -q 'client/gui/screens/inventory/AbstractContainerScreen.class'; then J="$f"; break; fi
+          done
+          echo "JAR: $J"
+          if [ -n "$J" ]; then
+            echo "--- AbstractContainerScreen"
+            javap -p -cp "$J" net.minecraft.client.gui.screens.inventory.AbstractContainerScreen | grep -E "hover|Hover|Tooltip|extract|Slot"
+            echo "--- Screen"
+            javap -p -cp "$J" net.minecraft.client.gui.screens.Screen | grep -E "Tooltip|extract|hover|Hover"
+            echo "--- Fluid"
+            javap -p -cp "$J" net.minecraft.world.level.material.Fluid | grep -E "Bucket|isSame|getSource|Tag|tag"
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
