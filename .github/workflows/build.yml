@@ -30,4 +30,20 @@ jobs:
         shell: bash
         run: |
           J=/home/runner/.gradle/caches/neoformruntime/artifacts/minecraft_26.4_client.jar
-          echo "--- classes
+          for f in $(unzip -Z1 $J | grep 'gui/components/inventory/' | grep -v '[$]'); do
+            c=${f%.class}
+            c=${c//\//.}
+            echo "=== $c"
+            javap -p -cp $J $c | grep -v 'lambda[$]'
+          done
+          echo "=== Slot"
+          javap -p -cp $J net.minecraft.world.inventory.Slot | grep -v 'lambda[$]'
+          echo "=== GuiGraphicsExtractor"
+          javap -p -cp $J net.minecraft.client.gui.GuiGraphicsExtractor | grep -i -E 'tooltip|item|mouse|partial'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: classicpipes-fabric-26.4
+          path: |
+            classicpipes-main/fabric/build/libs/*.jar
+            classicpipes-main/build.log
