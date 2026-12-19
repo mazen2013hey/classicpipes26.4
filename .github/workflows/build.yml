@@ -1,0 +1,29 @@
+name: Build
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Unzip project
+        run: unzip -q classicpipes-source-26_4.zip
+      - name: Fabric only
+        working-directory: classicpipes-main
+        run: sed -i "/include.*neoforge/d; /include.*forge/d" settings.gradle
+      - name: Build
+        shell: bash
+        working-directory: classicpipes-main
+        run: java -cp gradle/wrapper/gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain :fabric:build --no-daemon 2>&1 | tee build.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: classicpipes-fabric-26.4
+          path: |
+            classicpipes-main/fabric/build/libs/*.jar
+            classicpipes-main/build.log
