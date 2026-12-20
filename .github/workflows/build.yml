@@ -30,7 +30,7 @@ jobs:
         shell: bash
         run: |
           J=/home/runner/.gradle/caches/neoformruntime/artifacts/minecraft_26.4_client.jar
-          for f in $(unzip -Z1 $J | grep 'gui/components/inventory/' | grep -v '[$]'); do
+          for f in $(unzip -Z1 $J | grep 'gui/components/inventory/.*[.]class$' | grep -v '[$]'); do
             c=${f%.class}
             c=${c//\//.}
             echo "=== $c"
