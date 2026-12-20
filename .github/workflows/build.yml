@@ -21,25 +21,37 @@ jobs:
           sed -i "s/^neo_form_version=.*/neo_form_version=26.4-1/" gradle.properties
           sed -i '0,/^repositories {/s//repositories {\n    maven { url = "https:\/\/libraries.minecraft.net" }/' common/build.gradle
           sed -n '/^repositories {/,+4p' common/build.gradle
+      - name: Fix client registries import
+        working-directory: classicpipes-main
+        shell: bash
+        run: |
+          java -cp gradle/wrapper/gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain :common:createMinecraftArtifacts --no-daemon
+          J=/home/runner/.gradle/caches/neoformruntime/artifacts/minecraft_26.4_client.jar
+          F=$(unzip -Z1 $J | grep 'BuiltInClientRegistries[.]class$' | head -1)
+          echo "FOUND: $F"
+          P=${F%.class}
+          P=${P//\//.}
+          echo "CLASS: $P"
+          sed -i "s|^import net.minecraft.core.registries.BuiltInClientRegistries;.*|import $P;|" fabric/src/main/java/jagm/classicpipes/client/FabricClientEntrypoint.java
+          grep -n BuiltInClientRegistries fabric/src/main/java/jagm/classicpipes/client/FabricClientEntrypoint.java
       - name: Build
         shell: bash
         working-directory: classicpipes-main
         run: java -cp gradle/wrapper/gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain :fabric:build --no-daemon 2>&1 | tee build.log
-      - name: Slot dump
+      - name: Registry dump
         if: always()
         shell: bash
         run: |
           J=/home/runner/.gradle/caches/neoformruntime/artifacts/minecraft_26.4_client.jar
-          for f in $(unzip -Z1 $J | grep 'gui/components/inventory/.*[.]class$' | grep -v '[$]'); do
-            c=${f%.class}
-            c=${c//\//.}
-            echo "=== $c"
-            javap -p -cp $J $c | grep -v 'lambda[$]'
-          done
-          echo "=== Slot"
-          javap -p -cp $J net.minecraft.world.inventory.Slot | grep -v 'lambda[$]'
-          echo "=== GuiGraphicsExtractor"
-          javap -p -cp $J net.minecraft.client.gui.GuiGraphicsExtractor | grep -i -E 'tooltip|item|mouse|partial'
+          F=$(unzip -Z1 $J | grep 'BuiltInClientRegistries[.]class$' | head -1)
+          P=${F%.class}
+          P=${P//\//.}
+          echo "=== $P"
+          javap -p -cp $J $P | grep -v 'lambda[$]'
+          echo "=== MenuScreens"
+          javap -p -cp $J net.minecraft.client.gui.screens.MenuScreens | grep -i register
+          echo "=== BlockEntityRenderers"
+          javap -p -cp $J net.minecraft.client.renderer.blockentity.BlockEntityRenderers | grep -i register
       - uses: actions/upload-artifact@v4
         if: always()
         with:
